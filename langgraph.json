@@ -1,0 +1,12 @@
+{
+  "dependencies": [
+    "."
+  ],
+  "graphs": {
+    "automotive_insights_agent": "./src/react_agent/graph.py:graph"
+  },
+  "env": ".env",
+  "dockerfile": "Dockerfile",
+  "python_version": "3.12",
+  "pip_config_file": "pyproject.toml"
+}

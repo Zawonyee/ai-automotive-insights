@@ -1,3 +1,5 @@
+"""Application settings shared by the legacy LangGraph workflow."""
+
 from functools import lru_cache
 
 from pydantic import Field
@@ -5,6 +7,8 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class SettingsClass(BaseSettings):
+    """Load runtime settings from environment variables and `.env`."""
+
     model_config = SettingsConfigDict(
         env_file=".env",
         env_file_encoding="utf-8",
@@ -15,11 +19,11 @@ class SettingsClass(BaseSettings):
     # MySQL Database Configuration
     MYSQL_HOST: str = Field(default="127.0.0.1", env="MYSQL_HOST")
     MYSQL_PORT: str = Field(default="3306", env="MYSQL_PORT")
-    MYSQL_USER: str = Field(..., env="MYSQL_USER")
-    MYSQL_PASS: str = Field(..., env="MYSQL_PASS")
-    MYSQL_DB: str = Field(..., env="MYSQL_DB")
-    NODE_PATH: str = Field(..., env="NODE_PATH")
-    MYSQL_MCP_DIST_PATH: str = Field(..., env="MYSQL_MCP_DIST_PATH")
+    MYSQL_USER: str = Field(default="", env="MYSQL_USER")
+    MYSQL_PASS: str = Field(default="", env="MYSQL_PASS")
+    MYSQL_DB: str = Field(default="", env="MYSQL_DB")
+    NODE_PATH: str = Field(default="", env="NODE_PATH")
+    MYSQL_MCP_DIST_PATH: str = Field(default="", env="MYSQL_MCP_DIST_PATH")
 
     # MySQL MCP Server Configuration
     ALLOW_INSERT_OPERATION: str = Field(default="false", env="ALLOW_INSERT_OPERATION")
@@ -42,14 +46,14 @@ class SettingsClass(BaseSettings):
     CHUNK_BATCH_SIZE: int = 10
 
     # llm gpts_api
-    GPSAPI_KEY: str = Field(..., env="GPSAPI_KEY")
-    GPSAPI_BASE_API_URL: str = Field(..., env="GPSAPI_BASE_API_URL")
+    GPSAPI_KEY: str = Field(default="", env="GPSAPI_KEY")
+    GPSAPI_BASE_API_URL: str = Field(default="", env="GPSAPI_BASE_API_URL")
     # llm model
-    ANTHROPIC_API_KEY: str = Field(..., env="ANTHROPIC_API_KEY")
-    ANTHROPIC_BASE_API_URL: str = Field(..., env="ANTHROPIC_BASE_API_URL")
-    FIREWORKS_API_KEY: str = Field(..., env="FIREWORKS_API_KEY")
-    OPENAI_API_KEY: str = Field(..., env="OPENAI_API_KEY")
-    BASE_API_URL: str = Field(..., env="BASE_API_URL")
+    ANTHROPIC_API_KEY: str = Field(default="", env="ANTHROPIC_API_KEY")
+    ANTHROPIC_BASE_API_URL: str = Field(default="", env="ANTHROPIC_BASE_API_URL")
+    FIREWORKS_API_KEY: str = Field(default="", env="FIREWORKS_API_KEY")
+    OPENAI_API_KEY: str = Field(default="", env="OPENAI_API_KEY")
+    BASE_API_URL: str = Field(default="", env="BASE_API_URL")
     # PLAMFORT
     PLATFORM_OPENAI: str = "openai"
     PLATFORM_ANTHROPIC: str = "anthropic"
@@ -105,6 +109,7 @@ class SettingsClass(BaseSettings):
 
     # 路由选择，默认返回通用
     def validate_router_agents(self, agent_response: str) -> str:
+        """Normalize router model output to a supported agent name."""
         match agent_response.strip():
             case self.ROUTER_AGENT_BASE:
                 return self.ROUTER_AGENT_BASE
@@ -116,6 +121,7 @@ class SettingsClass(BaseSettings):
 
 @lru_cache
 def get_settings():
+    """Return the cached settings instance."""
     return SettingsClass()
 
 

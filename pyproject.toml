@@ -1,7 +1,7 @@
 [project]
-name = "react-agent"
+name = "ai-automotive-insights"
 version = "0.0.1"
-description = "Starter template for making a custom Reasoning and Action agent (using tool calling) in LangGraph."
+description = "AI-powered automotive competitor intelligence platform with RAG, LangGraph workflows, and evaluation tooling."
 authors = [
     { name = "William Fu-Hinthorn", email = "13333726+hinthornw@users.noreply.github.com" },
 ]
@@ -18,9 +18,22 @@ dependencies = [
     "langchain-tavily>=0.1",
     "pydantic-settings>=2.10.1",
     "mcp>=1.13.0",
+    "langchain-mcp-adapters==0.1.11",
     "asyncpg>=0.30.0",
     "aioredis>=2.0.1",
     "redis>=6.4.0",
+    "alembic>=1.16.0",
+    "fastapi>=0.115.6",
+    "uvicorn[standard]>=0.32.0",
+    "python-multipart>=0.0.20",
+    "pypdf>=5.1.0",
+    "python-docx>=1.1.2",
+    "openpyxl>=3.1.5",
+    "sqlalchemy>=2.0.36",
+    "passlib[bcrypt]>=1.7.4",
+    "bcrypt>=4.0.1,<4.1",
+    "python-jose[cryptography]>=3.3.0",
+    "chromadb>=1.0.0",
 ]
 
 

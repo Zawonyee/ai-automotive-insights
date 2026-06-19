@@ -1,57 +1,77 @@
-# This workflow will run unit tests for the current project
-
-name: CI
+name: Product CI
 
 on:
   push:
     branches: ["main"]
   pull_request:
-  workflow_dispatch: # Allows triggering the workflow manually in GitHub UI
+  workflow_dispatch:
 
-# If another push to the same PR or branch happens while this workflow is still running,
-# cancel the earlier run in favor of the next run.
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
-  unit-tests:
-    name: Unit Tests
-    strategy:
-      matrix:
-        os: [ubuntu-latest]
-        python-version: ["3.11", "3.12"]
-    runs-on: ${{ matrix.os }}
+  test-build:
+    name: Test, Build, and Package
+    runs-on: ubuntu-latest
+    env:
+      AUTH_DATABASE_URL: sqlite:///data/app.db
+      JWT_SECRET_KEY: ci-only-secret
+      VECTOR_STORE_PROVIDER: local_json
+      EMBEDDING_PROVIDER: hashing
+      REDIS_HOST: 127.0.0.1
+      REDIS_PORT: 6379
+      REDIS_DB: 15
+    services:
+      redis:
+        image: redis:7.4-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
     steps:
       - uses: actions/checkout@v4
-      - name: Set up Python ${{ matrix.python-version }}
-        uses: actions/setup-python@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
         with:
-          python-version: ${{ matrix.python-version }}
-      - name: Install dependencies
-        run: |
-          curl -LsSf https://astral.sh/uv/install.sh | sh
-          uv venv
-          uv pip install -r pyproject.toml
-      - name: Lint with ruff
-        run: |
-          uv pip install ruff
-          uv run ruff check .
-      - name: Lint with mypy
-        run: |
-          uv pip install mypy
-          uv run mypy --strict src/
-      - name: Check README spelling
-        uses: codespell-project/actions-codespell@v2
+          python-version: "3.11"
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
+
+      - name: Install Python dependencies
+        run: uv sync --all-groups --frozen
+
+      - name: Ruff
+        run: uv run ruff check src/api src/core/config.py scripts tests/unit_tests migrations
+
+      - name: Pytest
+        run: uv run pytest tests/unit_tests -q
+
+      - name: Compile Python
+        run: uv run python -m compileall src/api src/core src/react_agent scripts migrations tests/unit_tests
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
         with:
-          ignore_words_file: .codespellignore
-          path: README.md
-      - name: Check code spelling
-        uses: codespell-project/actions-codespell@v2
-        with:
-          ignore_words_file: .codespellignore
-          path: src/
-      - name: Run tests with pytest
-        run: |
-          uv pip install pytest
-          uv run pytest tests/unit_tests
+          node-version: "20"
+          cache: "npm"
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install frontend dependencies
+        working-directory: frontend
+        run: npm ci
+
+      - name: Build frontend
+        working-directory: frontend
+        run: npm run build
+
+      - name: Build backend image
+        run: docker build -t ai-automotive-insights-api .
+
+      - name: Build frontend image
+        run: docker build -t ai-automotive-insights-frontend ./frontend

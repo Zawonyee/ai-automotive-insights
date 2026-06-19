@@ -1,0 +1,3 @@
+{"query":"新能源 SUV 竞品分析看什么","expected_terms":["智能驾驶","补能效率"],"expected_chunk_ids":[]}
+{"query":"中型 SUV 用户最关注哪些体验指标","expected_terms":["座舱体验","空间舒适"],"expected_chunk_ids":[]}
+{"query":"营销建议应该围绕哪些差异化卖点","expected_terms":["差异化","用户痛点"],"expected_chunk_ids":[]}

@@ -1,0 +1,115 @@
+services:
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        PYTHON_IMAGE: ${PYTHON_IMAGE:-python:3.11-slim}
+    container_name: automotive-insights-api
+    environment:
+      AUTH_DATABASE_URL: sqlite:///data/app.db
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      REDIS_DB: 0
+      REDIS_URL: redis://redis:6379/0
+      VECTOR_STORE_PROVIDER: ${VECTOR_STORE_PROVIDER:-chroma}
+      EMBEDDING_PROVIDER: ${EMBEDDING_PROVIDER:-hashing}
+      CHROMA_PERSIST_DIR: data/chroma
+      OPENAI_API_KEY: ${AI_INSIGHTS_OPENAI_API_KEY:-}
+      OPENAI_BASE_URL: ${AI_INSIGHTS_OPENAI_BASE_URL:-}
+      OPENAI_EMBEDDING_MODEL: ${AI_INSIGHTS_OPENAI_EMBEDDING_MODEL:-text-embedding-3-small}
+      JWT_SECRET_KEY: ${JWT_SECRET_KEY:-change-me-for-local-demo}
+    ports:
+      - "8000:8000"
+    volumes:
+      - app-data:/app/data
+    depends_on:
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/health', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  worker:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        PYTHON_IMAGE: ${PYTHON_IMAGE:-python:3.11-slim}
+    container_name: automotive-insights-worker
+    command: ["/app/.venv/bin/python", "-m", "api.worker"]
+    environment:
+      AUTH_DATABASE_URL: sqlite:///data/app.db
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      REDIS_DB: 0
+      REDIS_URL: redis://redis:6379/0
+      VECTOR_STORE_PROVIDER: ${VECTOR_STORE_PROVIDER:-chroma}
+      EMBEDDING_PROVIDER: ${EMBEDDING_PROVIDER:-hashing}
+      CHROMA_PERSIST_DIR: data/chroma
+      OPENAI_API_KEY: ${AI_INSIGHTS_OPENAI_API_KEY:-}
+      OPENAI_BASE_URL: ${AI_INSIGHTS_OPENAI_BASE_URL:-}
+      OPENAI_EMBEDDING_MODEL: ${AI_INSIGHTS_OPENAI_EMBEDDING_MODEL:-text-embedding-3-small}
+      JWT_SECRET_KEY: ${JWT_SECRET_KEY:-change-me-for-local-demo}
+    volumes:
+      - app-data:/app/data
+    depends_on:
+      redis:
+        condition: service_healthy
+      api:
+        condition: service_healthy
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        NODE_IMAGE: ${NODE_IMAGE:-node:20-alpine}
+        NGINX_IMAGE: ${NGINX_IMAGE:-nginx:1.27-alpine}
+        VITE_API_BASE_URL: ${VITE_API_BASE_URL:-http://127.0.0.1:8000}
+    container_name: automotive-insights-frontend
+    ports:
+      - "5173:80"
+    depends_on:
+      api:
+        condition: service_healthy
+
+  seed:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        PYTHON_IMAGE: ${PYTHON_IMAGE:-python:3.11-slim}
+    container_name: automotive-insights-seed
+    command: ["/app/.venv/bin/python", "scripts/seed_demo.py"]
+    profiles: ["seed"]
+    environment:
+      AUTH_DATABASE_URL: sqlite:///data/app.db
+      VECTOR_STORE_PROVIDER: ${VECTOR_STORE_PROVIDER:-chroma}
+      EMBEDDING_PROVIDER: ${EMBEDDING_PROVIDER:-hashing}
+      CHROMA_PERSIST_DIR: data/chroma
+      DEMO_EMAIL: ${DEMO_EMAIL:-demo@example.com}
+      DEMO_PASSWORD: ${DEMO_PASSWORD:-DemoPass123!}
+      JWT_SECRET_KEY: ${JWT_SECRET_KEY:-change-me-for-local-demo}
+    volumes:
+      - app-data:/app/data
+
+  redis:
+    image: redis:7.4-alpine
+    container_name: automotive-insights-redis
+    command: ["redis-server", "--appendonly", "yes"]
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+volumes:
+  app-data:
+  redis-data:
